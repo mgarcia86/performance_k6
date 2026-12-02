@@ -1,0 +1,71 @@
+name: k6 performance tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario to run
+        required: true
+        type: choice
+        options:
+          - smoke
+          - load
+          - stress
+          - spike
+      base_url:
+        description: Authorized staging or preview base URL
+        required: true
+        type: string
+      authorized_target:
+        description: I confirm I am authorized to load test this target
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Confirm target authorization
+        if: ${{ inputs.authorized_target != true }}
+        run: |
+          echo "Confirm authorization for this target before running a load test." >&2
+          exit 1
+
+      - name: Select scenario
+        id: scenario
+        shell: bash
+        run: |
+          case "${{ inputs.scenario }}" in
+            smoke|load|stress|spike)
+              echo "script=scenarios/${{ inputs.scenario }}.js" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unsupported scenario" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Run k6
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          K6_REPORT_FILE: k6-report.html
+        run: k6 run "${{ steps.scenario.outputs.script }}"
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-${{ inputs.scenario }}-report
+          path: k6-report.html
+          if-no-files-found: warn
+          retention-days: 7

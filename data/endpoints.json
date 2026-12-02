@@ -1,0 +1,12 @@
+[
+  {
+    "name": "homepage",
+    "path": "/",
+    "expectedStatus": 200
+  },
+  {
+    "name": "auth_session",
+    "path": "/api/auth/session",
+    "expectedStatus": 200
+  }
+]
