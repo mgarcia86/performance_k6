@@ -10,4 +10,4 @@ export default function () {
   runJourney();
 }
 
-export const handleSummary = createHtmlSummary('k6 Smoke Test', 'smoke-report.html');
+export const handleSummary = createHtmlSummary('Teste Smoke do k6', 'smoke-report.html');

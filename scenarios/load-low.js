@@ -13,4 +13,4 @@ export default function () {
   runJourney();
 }
 
-export const handleSummary = createHtmlSummary('k6 Low Load Test', 'load-low-report.html');
+export const handleSummary = createHtmlSummary('Teste de Carga Baixa do k6', 'load-low-report.html');

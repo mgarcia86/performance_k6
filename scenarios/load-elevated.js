@@ -14,6 +14,6 @@ export default function () {
 }
 
 export const handleSummary = createHtmlSummary(
-  'k6 Elevated Load Test',
+  'Teste de Carga Elevada do k6',
   'load-elevated-report.html',
 );

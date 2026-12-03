@@ -17,4 +17,4 @@ export default function () {
   runJourney();
 }
 
-export const handleSummary = createHtmlSummary('k6 Stress Test', 'stress-report.html');
+export const handleSummary = createHtmlSummary('Teste de Stress do k6', 'stress-report.html');

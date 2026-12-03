@@ -14,4 +14,4 @@ export default function () {
   runJourney();
 }
 
-export const handleSummary = createHtmlSummary('k6 Spike Test', 'spike-report.html');
+export const handleSummary = createHtmlSummary('Teste de Pico do k6', 'spike-report.html');
