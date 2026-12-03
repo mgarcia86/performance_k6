@@ -2,10 +2,12 @@ import { commonThresholds, createHtmlSummary, runJourney } from '../lib/test-uti
 
 export const options = {
   stages: [
-    { duration: '30s', target: 1 },
-    { duration: '1m', target: 5 },
-    { duration: '1m', target: 10 },
-    { duration: '1m', target: 20 },
+    { duration: '30s', target: 5 },
+    { duration: '1m', target: 15 },
+    { duration: '1m', target: 25 },
+    { duration: '1m', target: 50 },
+    { duration: '1m', target: 75 },
+    { duration: '1m', target: 100 },
     { duration: '30s', target: 0 },
   ],
   thresholds: commonThresholds,

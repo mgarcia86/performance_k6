@@ -9,7 +9,9 @@ on:
         type: choice
         options:
           - smoke
+          - load-low
           - load
+          - load-elevated
           - stress
           - spike
       base_url:
@@ -21,6 +23,10 @@ on:
         required: true
         type: boolean
         default: false
+      article_slug:
+        description: Optional published article slug for the blog article request
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -46,7 +52,7 @@ jobs:
         shell: bash
         run: |
           case "${{ inputs.scenario }}" in
-            smoke|load|stress|spike)
+            smoke|load-low|load|load-elevated|stress|spike)
               echo "script=scenarios/${{ inputs.scenario }}.js" >> "$GITHUB_OUTPUT"
               ;;
             *)
@@ -58,6 +64,7 @@ jobs:
       - name: Run k6
         env:
           BASE_URL: ${{ inputs.base_url }}
+          ARTICLE_SLUG: ${{ inputs.article_slug }}
           K6_REPORT_FILE: k6-report.html
         run: k6 run "${{ steps.scenario.outputs.script }}"
 

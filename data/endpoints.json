@@ -2,11 +2,44 @@
   {
     "name": "homepage",
     "path": "/",
-    "expectedStatus": 200
+    "category": "page",
+    "expectedStatus": 200,
+    "expectedContentType": "text/html"
+  },
+  {
+    "name": "planner",
+    "path": "/planejar",
+    "category": "page",
+    "expectedStatus": 200,
+    "expectedContentType": "text/html"
+  },
+  {
+    "name": "dicas_list",
+    "path": "/dicas",
+    "category": "page",
+    "expectedStatus": 200,
+    "expectedContentType": "text/html"
+  },
+  {
+    "name": "dica_article",
+    "path": "/dicas/{article_slug}",
+    "requiredEnv": "ARTICLE_SLUG",
+    "category": "page",
+    "expectedStatus": 200,
+    "expectedContentType": "text/html"
   },
   {
     "name": "auth_session",
     "path": "/api/auth/session",
-    "expectedStatus": 200
+    "category": "api",
+    "expectedStatus": 200,
+    "expectedContentType": "application/json"
+  },
+  {
+    "name": "vehicle_catalog",
+    "path": "/api/vehicles/catalog",
+    "category": "api",
+    "expectedStatus": 200,
+    "expectedContentType": "application/json"
   }
 ]

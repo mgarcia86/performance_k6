@@ -1,8 +1,8 @@
 import { commonThresholds, createHtmlSummary, runJourney } from '../lib/test-utils.js';
 
 export const options = {
-  vus: 1,
-  duration: '10s',
+  vus: 2,
+  duration: '1m',
   thresholds: commonThresholds,
 };
 
