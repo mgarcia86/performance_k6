@@ -1,86 +1,99 @@
-# k6 performance tests
+# Testes de performance com k6
 
-These profiles implement the initial capacity matrix. VUs and durations are
-starting targets for authorized local/staging/preview environments, not a
-forecast of production traffic.
+Os perfis abaixo implementam a matriz inicial de capacidade. Quantidades de
+VUs e durações são metas iniciais para ambientes locais, de staging ou preview
+autorizados; não são uma previsão do tráfego de produção.
 
-| Profile | Load shape | Approx. duration | Purpose |
+| Perfil | Forma da carga | Duração aproximada | Objetivo |
 | --- | --- | --- | --- |
-| `smoke.js` | 2 VUs | 2 min | Validate the environment and read-only journey |
-| `load-low.js` | Ramp to 5, hold, ramp down | 5 min | Establish a low-load baseline |
-| `load.js` | Ramp to 10, hold, ramp down | 2 min | Evaluate medium/expected load |
-| `load-elevated.js` | Ramp to 25, hold, ramp down | 5 min | Find bottlenecks at elevated load |
-| `stress.js` | Progressive stages up to 100 VUs | about 6 min | Observe behavior as load increases |
-| `spike.js` | 5 to 50 VUs in 5 sec, hold, ramp down | about 6 min | Simulate a sudden traffic increase |
+| `smoke.js` | 2 VUs constantes | 1 min | Validar o ambiente e a jornada somente de leitura |
+| `load-low.js` | Sobe até 5 VUs, mantém e reduz | 5 min | Estabelecer uma linha de base com carga baixa |
+| `load.js` | Sobe até 10 VUs, mantém e reduz | 2 min | Avaliar a carga média/esperada |
+| `load-elevated.js` | Sobe até 25 VUs, mantém e reduz | 5 min | Identificar gargalos sob carga elevada |
+| `stress.js` | Aumenta progressivamente até 100 VUs | 6 min | Observar o comportamento com carga crescente |
+| `spike.js` | Sobe de 5 para 50 VUs em 5 s, mantém e reduz | cerca de 6 min | Simular um aumento repentino de acessos |
 
-The shared read-only journey is configured in `data/endpoints.json` and
-executed by `lib/test-utils.js`. It requests the homepage, planner, tips list,
-optional article, auth session, and vehicle catalog. The article request runs
-only when `ARTICLE_SLUG` names a published article. The vehicle catalog path is
-`/api/vehicles/catalog`.
+## Jornada e endpoints
 
-The helper records request duration, expected-status success, availability,
-5xx rate, and request count tagged by endpoint. Initial thresholds are:
+A jornada compartilhada está configurada em `data/endpoints.json` e é
+executada por `lib/test-utils.js`. Em cada iteração, cada VU faz requisições
+HTTP sequenciais para:
 
-- Availability at least 99%.
-- HTTP 5xx rate below 1%.
-- Failed requests below 1%.
-- Checks above 99%.
-- API P95 at most 1 second.
+- página inicial (`/`);
+- planejador (`/planejar`);
+- listagem de dicas (`/dicas`);
+- sessão de autenticação (`/api/auth/session`);
+- catálogo de veículos (`/api/vehicles/catalog`).
 
-These are initial SLO candidates; agree and tune them with the service owner.
-The write-category P95 threshold is a guard for future write endpoints; the
-current read-only endpoint list produces no write samples. The current HTTP
-profiles do not measure database integrity or browser Core Web Vitals. In
-particular, HTTP request duration is not LCP, INP, or CLS. Those require
-browser-based tests.
+O artigo `/dicas/{slug}` é incluído somente quando `ARTICLE_SLUG` contém o slug
+de um artigo publicado. Há uma pausa de 0,5 segundo entre as requisições.
 
-## Run locally
+O helper mede duração, sucesso dos checks, disponibilidade, taxa de respostas
+HTTP 5xx e quantidade de requisições, identificadas por endpoint. Critérios
+iniciais de aprovação:
 
-The default base URL is `http://localhost:3000`. Start the application first,
-then run one profile:
+- disponibilidade de pelo menos 99%;
+- taxa de respostas HTTP 5xx abaixo de 1%;
+- taxa de requisições com falha abaixo de 1%;
+- mais de 99% dos checks aprovados;
+- P95 das APIs de até 1 segundo.
+
+Esses valores são referências iniciais; alinhe-os aos SLOs acordados para o
+serviço. Há também um limite de P95 de até 2 segundos para a categoria `write`,
+preparado para futuras operações de escrita. A jornada atual é somente de
+leitura, portanto esse limite não recebe amostras.
+
+Esses testes medem respostas HTTP, não o carregamento completo em um navegador:
+não renderizam páginas nem medem LCP, INP ou CLS. Essas métricas exigem testes
+de browser. A jornada também não executa cálculo de rota, não chama Google Maps,
+não cadastra usuários, não envia e-mails e não salva planejamentos.
+
+## Execução local
+
+Por padrão, os scripts usam `http://localhost:3000`. Inicie a aplicação antes
+de executar um perfil:
 
 ```sh
 BASE_URL=http://127.0.0.1:3000 k6 run scenarios/smoke.js
-BASE_URL=http://127.0.0.1:3000 ARTICLE_SLUG=published-slug k6 run scenarios/load.js
+BASE_URL=http://127.0.0.1:3000 ARTICLE_SLUG=slug-publicado k6 run scenarios/load.js
 ```
 
-In shells that do not support multiple inline assignments in that form, export
-the variables first:
+O segundo comando também executará a requisição do artigo. Se `ARTICLE_SLUG`
+não for definido, essa rota será ignorada.
+
+Cada perfil gera um relatório HTML na raiz do repositório. Para definir outro
+nome de arquivo, use `K6_REPORT_FILE`:
 
 ```sh
-export BASE_URL=http://127.0.0.1:3000
-export ARTICLE_SLUG=published-slug
+BASE_URL=http://127.0.0.1:3000 \
+K6_REPORT_FILE=relatorio-smoke.html \
 k6 run scenarios/smoke.js
 ```
 
-Each profile generates an HTML report. Override its filename with
-`K6_REPORT_FILE` if needed.
+O relatório é gerado pelo `k6-reporter`; seus rótulos padrão estão em inglês.
 
 ## GitHub Actions
 
-The workflow is manually triggered from **Actions → k6 performance tests → Run
-workflow**. Choose a profile, provide an authorized staging/preview URL, and
-confirm authorization. `ARTICLE_SLUG` is optional. The HTML report is uploaded
-as an artifact, including when a threshold fails (if k6 generated the report).
+O workflow pode ser iniciado manualmente em **Actions → k6 performance tests
+→ Run workflow**. Escolha um perfil, informe uma URL autorizada de staging ou
+preview e confirme a autorização. O campo `ARTICLE_SLUG` é opcional. O relatório
+HTML é enviado como artefato da execução, inclusive se algum threshold falhar
+(desde que o k6 tenha conseguido gerar o relatório).
 
-## Safety and coverage boundaries
+O job roda em uma máquina Linux hospedada pelo GitHub. Portanto, `localhost`
+nesse ambiente aponta para o próprio runner, não para o computador local do
+desenvolvedor.
 
-Run stress and spike only against systems you own or are explicitly authorized
-to test. Prefer a staging environment with isolated test data and
-the same relevant capacity settings as production. The workflow asks for
-authorization but cannot verify that the supplied URL is actually staging.
+## Segurança e limites de cobertura
 
-The current journey intentionally uses only GET requests. It does not call
-Google Maps, register users, send emails, calculate routes, or save plans:
-those actions need an application-level mock for external providers, dedicated
-test accounts/data, and safe cleanup/idempotency before they can be load-tested.
-Do not point these profiles at production or a shared database without explicit
-approval.
+Execute os perfis de stress e spike somente em sistemas que você possui ou
+para os quais tenha autorização explícita. Prefira staging com dados isolados
+e capacidade semelhante à produção. O workflow pede a confirmação, mas não
+consegue verificar se a URL fornecida é realmente de staging.
 
-The endpoints currently test server responses, not a full browser navigation:
-they do not download all client assets or simulate user clicks. The article CTA,
-signup/login, save-planning flow, and browser LCP/INP/CLS need dedicated browser
-and test-data setup before being considered covered. The current article CTA in
-the application links to `/`; update/confirm the product behavior before
-asserting that it should link to `/planejar`.
+A jornada atual usa apenas requisições GET. A chamada ao catálogo de veículos
+pode consultar o Supabase por meio da aplicação. Para testar escrita,
+autenticação real ou cálculo de rotas, prepare mocks das integrações externas,
+contas e dados dedicados e uma estratégia segura de limpeza/idempotência.
+Não execute esses testes em produção ou em um banco compartilhado sem
+autorização explícita.
