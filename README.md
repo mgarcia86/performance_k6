@@ -28,20 +28,20 @@ HTTP sequenciais para:
 O artigo `/dicas/{slug}` é incluído somente quando `ARTICLE_SLUG` contém o slug
 de um artigo publicado. Há uma pausa de 0,5 segundo entre as requisições.
 
-O helper mede duração, sucesso dos checks, disponibilidade, taxa de respostas
-HTTP 5xx e quantidade de requisições, identificadas por endpoint. Critérios
-iniciais de aprovação:
+O relatório HTML mostra somente estas métricas:
 
-- disponibilidade de pelo menos 99%;
-- taxa de respostas HTTP 5xx abaixo de 1%;
-- taxa de requisições com falha abaixo de 1%;
-- mais de 99% dos checks aprovados;
-- P95 das APIs de até 1 segundo.
+- `http_req_failed`: porcentagem de requisições com falha; o limite é abaixo
+  de 1%;
+- `http_req_duration`: duração das requisições; o threshold usa P95 de até
+  1.000 ms;
+- `http_reqs`: total de requisições e vazão média em requisições por segundo;
+- `checks`: validações de status e tipo de conteúdo; o threshold exige 100%
+  de aprovação;
+- `vus` e `vus_max`: pico de VUs ativos e máximo de VUs configurado.
 
-Esses valores são referências iniciais; alinhe-os aos SLOs acordados para o
-serviço. Há também um limite de P95 de até 2 segundos para a categoria `write`,
-preparado para futuras operações de escrita. A jornada atual é somente de
-leitura, portanto esse limite não recebe amostras.
+Os thresholds de falhas e duração fazem o k6 retornar erro quando excedidos.
+`http_reqs`, `vus` e `vus_max` são indicadores informativos, sem threshold.
+O P95 global inclui páginas e APIs desta jornada.
 
 Esses testes medem respostas HTTP, não o carregamento completo em um navegador:
 não renderizam páginas nem medem LCP, INP ou CLS. Essas métricas exigem testes
@@ -61,16 +61,15 @@ BASE_URL=http://127.0.0.1:3000 ARTICLE_SLUG=slug-publicado k6 run scenarios/load
 O segundo comando também executará a requisição do artigo. Se `ARTICLE_SLUG`
 não for definido, essa rota será ignorada.
 
-Cada perfil gera um relatório HTML na raiz do repositório. Para definir outro
-nome de arquivo, use `K6_REPORT_FILE`:
+Cada perfil gera um relatório HTML em português na raiz do repositório,
+contendo as métricas listadas acima. Para definir outro nome de arquivo, use
+`K6_REPORT_FILE`:
 
 ```sh
 BASE_URL=http://127.0.0.1:3000 \
 K6_REPORT_FILE=relatorio-smoke.html \
 k6 run scenarios/smoke.js
 ```
-
-O relatório é gerado pelo `k6-reporter`; seus rótulos padrão estão em inglês.
 
 ## GitHub Actions
 
